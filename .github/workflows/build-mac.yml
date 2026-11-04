@@ -107,6 +107,16 @@ jobs:
           echo "cache size:"; du -sh .zig-cache || true
           df -h / | tail -1
 
+      # `zig build` hides xcodebuild's compiler output and prints only
+      # "BUILD FAILED". On failure, rerun the same xcodebuild call (the
+      # xcframework is already built) and print the actual errors.
+      - name: Show Swift errors
+        if: failure()
+        run: |
+          cd ghostty/macos
+          env -i PATH="$PATH" xcodebuild -target Ghostty -configuration ReleaseLocal -arch arm64 2>&1 \
+            | grep -E "error:|warning: .*unavailable" -A3 | head -80 || true
+
       # Ad-hoc signed here on purpose: the signing certificate stays on the
       # local machine and never enters CI. local/install.sh re-signs on
       # download, which is what keeps macOS permission grants from being
