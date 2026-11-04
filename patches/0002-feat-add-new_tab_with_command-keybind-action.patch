@@ -1,4 +1,4 @@
-From 72a543b7c51e986bef4e06708aa7bc22254e5dce Mon Sep 17 00:00:00 2001
+From f72670531c20059e7b1b4a1e89ccca9cb44f06c8 Mon Sep 17 00:00:00 2001
 From: Aman <3285444+realav@users.noreply.github.com>
 Date: Mon, 10 Aug 2026 14:01:39 +0530
 Subject: [PATCH 2/3] feat: add new_tab_with_command keybind action
@@ -63,7 +63,7 @@ index d2a8d6793..d70a8e7c3 100644
  
  typedef struct {
 diff --git a/macos/Sources/Ghostty/Ghostty.Action.swift b/macos/Sources/Ghostty/Ghostty.Action.swift
-index 07d502db9..23cbad54e 100644
+index a1e340f6b..0a56feffb 100644
 --- a/macos/Sources/Ghostty/Ghostty.Action.swift
 +++ b/macos/Sources/Ghostty/Ghostty.Action.swift
 @@ -75,11 +75,11 @@ extension Ghostty.Action {
@@ -78,9 +78,9 @@ index 07d502db9..23cbad54e 100644
  
 -        init(c: ghostty_action_new_window_command_s) {
 +        init(c: ghostty_action_command_override_s) {
-             if let commandCString = c.command {
-                 let data = Data(bytes: commandCString, count: Int(c.len))
-                 self.command = String(data: data, encoding: .utf8) ?? ""
+             // `command` comes from a Zig slice, so it is never null (ghostty.h
+             // assumes non-null pointers). An empty slice still has len 0.
+             let data = Data(bytes: c.command, count: Int(c.len))
 diff --git a/macos/Sources/Ghostty/Ghostty.App.swift b/macos/Sources/Ghostty/Ghostty.App.swift
 index 237063d6a..2087f22ac 100644
 --- a/macos/Sources/Ghostty/Ghostty.App.swift
