@@ -1,4 +1,4 @@
-From 815592e1982eff10a6cd996ad6cfedec8d06c713 Mon Sep 17 00:00:00 2001
+From 571f049b8219f8b04752860dadb92765162e0cbc Mon Sep 17 00:00:00 2001
 From: Aman <3285444+realav@users.noreply.github.com>
 Date: Mon, 10 Aug 2026 14:01:39 +0530
 Subject: [PATCH 3/3] feat: smooth (sub-cell) trackpad scrolling
@@ -31,10 +31,10 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
  5 files changed, 53 insertions(+), 7 deletions(-)
 
 diff --git a/src/Surface.zig b/src/Surface.zig
-index a25d76d0f..41498dddd 100644
+index 5c9e3fbb8..15249ebe9 100644
 --- a/src/Surface.zig
 +++ b/src/Surface.zig
-@@ -242,6 +242,18 @@ const Mouse = struct {
+@@ -251,6 +251,18 @@ const Mouse = struct {
      pending_scroll_x: f64 = 0,
      pending_scroll_y: f64 = 0,
  
@@ -53,7 +53,7 @@ index a25d76d0f..41498dddd 100644
      /// True if the mouse is hidden
      hidden: bool = false,
  
-@@ -3523,13 +3535,12 @@ pub fn scrollCallback(
+@@ -3641,13 +3653,12 @@ pub fn scrollCallback(
              break :y .{};
          }
  
@@ -70,7 +70,7 @@ index a25d76d0f..41498dddd 100644
          assert(@abs(delta) >= 1);
  
          break :y .{ .delta = delta };
-@@ -3549,10 +3560,10 @@ pub fn scrollCallback(
+@@ -3667,10 +3678,10 @@ pub fn scrollCallback(
              break :x .{};
          }
  
@@ -83,7 +83,7 @@ index a25d76d0f..41498dddd 100644
          assert(@abs(delta) >= 1);
          break :x .{ .delta = delta };
      };
-@@ -3570,6 +3581,26 @@ pub fn scrollCallback(
+@@ -3688,6 +3699,26 @@ pub fn scrollCallback(
              try self.setSelection(null);
          }
  
@@ -111,10 +111,10 @@ index a25d76d0f..41498dddd 100644
          // we convert to cursor keys. This only happens if we're:
          // (1) alt screen (2) no explicit mouse reporting and (3) alt
 diff --git a/src/renderer/generic.zig b/src/renderer/generic.zig
-index 1337c5154..cb6e4a058 100644
+index 8b44ba1af..b3436e7a0 100644
 --- a/src/renderer/generic.zig
 +++ b/src/renderer/generic.zig
-@@ -766,6 +766,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
+@@ -810,6 +810,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                      .foreground_color = @splat(0),
                      .cursor_color = @splat(0),
                      .cursor_text = @splat(0),
@@ -122,7 +122,7 @@ index 1337c5154..cb6e4a058 100644
                      .selection_background_color = @splat(0),
                      .selection_foreground_color = @splat(0),
                  },
-@@ -2144,6 +2145,17 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
+@@ -2454,6 +2455,17 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
  
              uniforms.frame += 1;
  
@@ -153,23 +153,23 @@ index 4b6d091b8..2bf1d7d6b 100644
  
  #define CURSORSTYLE_BLOCK        0
 diff --git a/src/renderer/shadertoy.zig b/src/renderer/shadertoy.zig
-index 6dee18b04..050a6c51a 100644
+index 4c15a0959..43cb26a3c 100644
 --- a/src/renderer/shadertoy.zig
 +++ b/src/renderer/shadertoy.zig
 @@ -39,6 +39,8 @@ pub const Uniforms = extern struct {
      cursor_text: [4]f32 align(16),
-     selection_background_color: [4]f32 align(16),
      selection_foreground_color: [4]f32 align(16),
+     selection_background_color: [4]f32 align(16),
 +    /// Sub-cell scroll offset in pixels, for smooth scrolling shaders.
 +    pending_scroll: [2]f32 align(8),
  };
  
  /// The target to load shaders for.
 diff --git a/src/terminal/PageList.zig b/src/terminal/PageList.zig
-index 429a3633b..92268fb03 100644
+index af50372db..7dcb19433 100644
 --- a/src/terminal/PageList.zig
 +++ b/src/terminal/PageList.zig
-@@ -5575,7 +5575,7 @@ pub fn nodeIsValid(
+@@ -6320,7 +6320,7 @@ pub fn nodeIsValid(
  
  /// Returns the viewport for the given pin, preferring to pin to
  /// "active" if the pin is within the active area.
@@ -179,5 +179,5 @@ index 429a3633b..92268fb03 100644
      // if we're beyond the end.
      const active = self.getTopLeft(.active);
 -- 
-2.50.1 (Apple Git-155)
+2.54.0 (Apple Git-157)
 
