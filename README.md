@@ -14,11 +14,11 @@ Same shape as [zed-fork-ci](https://github.com/realav/zed-fork-ci).
 | `.fork-base`                      | Upstream commit the patches are known to apply to        |
 | `.github/workflows/build-mac.yml` | Clone upstream → apply patches → build → upload artifact |
 | `local/install.sh`                | Download the latest build, re-sign, install              |
-| `local/refresh-patches.sh`        | Rebase patches onto newer upstream and re-export          |
+| `local/refresh-patches.sh`        | Rebase patches onto newer upstream and re-export         |
 | `local/make-signing-cert.sh`      | Create the local signing certificate (run once)          |
 | `local/smoothscroll.glsl`         | Shader for the smooth-scrolling patch                    |
-| `local/build-local.sh`            | Build locally instead of in CI (needs a checkout)         |
-| `local/FORK.md`                   | Fuller notes on the patches and their rationale           |
+| `local/build-local.sh`            | Build locally instead of in CI (needs a checkout)        |
+| `local/FORK.md`                   | Fuller notes on the patches and their rationale          |
 
 ## Install a build
 
@@ -102,4 +102,9 @@ writes `patches/` and `.fork-base` back. No persistent fork checkout is needed �
 this repo is self-contained. On a conflict the clone is kept and the script
 prints how to finish by hand.
 
-Then commit, push, and run the workflow to confirm it still builds.
+Then commit, push, and run the workflow to confirm it still builds. If the
+macOS app fails to compile, the "Show Swift errors" step prints the real
+compiler errors (`zig build` hides them behind "BUILD FAILED").
+
+GitHub disables scheduled workflows after 60 days without a commit; re-enable
+with `gh workflow enable build-mac.yml`.
