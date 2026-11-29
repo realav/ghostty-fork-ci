@@ -1,4 +1,4 @@
-From f72670531c20059e7b1b4a1e89ccca9cb44f06c8 Mon Sep 17 00:00:00 2001
+From e0cec22c3612d674532bf61a3690811f44a6d772 Mon Sep 17 00:00:00 2001
 From: Aman <3285444+realav@users.noreply.github.com>
 Date: Mon, 10 Aug 2026 14:01:39 +0530
 Subject: [PATCH 2/3] feat: add new_tab_with_command keybind action
@@ -27,10 +27,10 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
  8 files changed, 84 insertions(+), 16 deletions(-)
 
 diff --git a/include/ghostty.h b/include/ghostty.h
-index d2a8d6793..d70a8e7c3 100644
+index e4b4b9cec..9c9684bca 100644
 --- a/include/ghostty.h
 +++ b/include/ghostty.h
-@@ -900,11 +900,11 @@ typedef struct {
+@@ -908,11 +908,11 @@ typedef struct {
    uintptr_t len;
  } ghostty_action_open_url_s;
  
@@ -44,18 +44,18 @@ index d2a8d6793..d70a8e7c3 100644
  
  // apprt.action.CloseTabMode
  typedef enum {
-@@ -1039,6 +1039,7 @@ typedef enum {
-   GHOSTTY_ACTION_MOVE_TAB_TO_NEW_WINDOW,
+@@ -1048,6 +1048,7 @@ typedef enum {
    GHOSTTY_ACTION_RESIZE_WINDOW,
+   GHOSTTY_ACTION_SET_WINDOW_THEME,
    GHOSTTY_ACTION_NEW_WINDOW_WITH_COMMAND,
 +  GHOSTTY_ACTION_NEW_TAB_WITH_COMMAND,
  } ghostty_action_tag_e;
  
  typedef union {
-@@ -1083,7 +1084,8 @@ typedef union {
-   ghostty_action_search_selected_s search_selected;
+@@ -1093,7 +1094,8 @@ typedef union {
    ghostty_action_readonly_e readonly;
    ghostty_action_open_config_e open_config;
+   ghostty_action_window_theme_e set_window_theme;
 -  ghostty_action_new_window_command_s new_window_with_command;
 +  ghostty_action_command_override_s new_window_with_command;
 +  ghostty_action_command_override_s new_tab_with_command;
@@ -82,7 +82,7 @@ index a1e340f6b..0a56feffb 100644
              // assumes non-null pointers). An empty slice still has len 0.
              let data = Data(bytes: c.command, count: Int(c.len))
 diff --git a/macos/Sources/Ghostty/Ghostty.App.swift b/macos/Sources/Ghostty/Ghostty.App.swift
-index 237063d6a..2087f22ac 100644
+index 01e16d63d..dcf12f980 100644
 --- a/macos/Sources/Ghostty/Ghostty.App.swift
 +++ b/macos/Sources/Ghostty/Ghostty.App.swift
 @@ -592,11 +592,20 @@ extension Ghostty {
@@ -107,7 +107,7 @@ index 237063d6a..2087f22ac 100644
              case GHOSTTY_ACTION_NEW_TAB:
                  newTab(app, target: target)
  
-@@ -973,13 +982,28 @@ extension Ghostty {
+@@ -976,13 +985,28 @@ extension Ghostty {
              }
          }
  
@@ -138,7 +138,7 @@ index 237063d6a..2087f22ac 100644
                  )
  
              case GHOSTTY_TARGET_SURFACE:
-@@ -996,11 +1020,17 @@ extension Ghostty {
+@@ -999,11 +1023,17 @@ extension Ghostty {
                      return
                  }
  
@@ -158,10 +158,10 @@ index 237063d6a..2087f22ac 100644
                  )
  
 diff --git a/src/Surface.zig b/src/Surface.zig
-index 97c8f7b9b..5c9e3fbb8 100644
+index 2fa90556d..18ee535db 100644
 --- a/src/Surface.zig
 +++ b/src/Surface.zig
-@@ -5458,6 +5458,12 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool
+@@ -5461,6 +5461,12 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool
              {},
          ),
  
@@ -175,10 +175,10 @@ index 97c8f7b9b..5c9e3fbb8 100644
              .{ .surface = self },
              .close_tab,
 diff --git a/src/apprt/action.zig b/src/apprt/action.zig
-index 9773c0cfc..7fc061928 100644
+index 740326e60..24c444d10 100644
 --- a/src/apprt/action.zig
 +++ b/src/apprt/action.zig
-@@ -368,7 +368,11 @@ pub const Action = union(Key) {
+@@ -370,7 +370,11 @@ pub const Action = union(Key) {
      /// overriding the `command` configuration for that window only. The
      /// target determines whether properties such as the working directory
      /// should be inherited.
@@ -191,15 +191,15 @@ index 9773c0cfc..7fc061928 100644
  
      /// Sync with: ghostty_action_tag_e
      pub const Key = enum(c_int) {
-@@ -443,6 +447,7 @@ pub const Action = union(Key) {
-         move_tab_to_new_window,
+@@ -446,6 +450,7 @@ pub const Action = union(Key) {
          resize_window,
+         set_window_theme,
          new_window_with_command,
 +        new_tab_with_command,
  
          test "ghostty.h Action.Key" {
              try lib.checkGhosttyHEnum(Key, "GHOSTTY_ACTION_");
-@@ -1001,21 +1006,21 @@ pub const OpenUrl = struct {
+@@ -1015,21 +1020,21 @@ pub const OpenUrl = struct {
      }
  };
  
@@ -227,10 +227,10 @@ index 9773c0cfc..7fc061928 100644
              .command = self.command.ptr,
              .len = self.command.len,
 diff --git a/src/apprt/gtk/class/application.zig b/src/apprt/gtk/class/application.zig
-index 8988d29b7..07afced00 100644
+index aa8f36e0d..23ccdb6aa 100644
 --- a/src/apprt/gtk/class/application.zig
 +++ b/src/apprt/gtk/class/application.zig
-@@ -737,6 +737,17 @@ pub const Application = extern struct {
+@@ -740,6 +740,17 @@ pub const Application = extern struct {
  
              .new_tab => return Action.newTab(target, .none),
  
@@ -249,7 +249,7 @@ index 8988d29b7..07afced00 100644
                  self,
                  switch (target) {
 diff --git a/src/input/Binding.zig b/src/input/Binding.zig
-index 064315fe4..58d6cdd44 100644
+index e6e53d857..54e78d36a 100644
 --- a/src/input/Binding.zig
 +++ b/src/input/Binding.zig
 @@ -571,6 +571,18 @@ pub const Action = union(enum) {
@@ -271,7 +271,7 @@ index 064315fe4..58d6cdd44 100644
      /// Go to the previous tab.
      previous_tab,
  
-@@ -1457,6 +1469,7 @@ pub const Action = union(enum) {
+@@ -1480,6 +1492,7 @@ pub const Action = union(enum) {
              // come from. For example `new_window` needs to be sourced to
              // a surface so inheritance can be done correctly.
              .new_tab,
@@ -280,10 +280,10 @@ index 064315fe4..58d6cdd44 100644
              .next_tab,
              .last_tab,
 diff --git a/src/input/command.zig b/src/input/command.zig
-index 40b6b1fb7..384581ccc 100644
+index b871f5906..d55c12228 100644
 --- a/src/input/command.zig
 +++ b/src/input/command.zig
-@@ -717,6 +717,7 @@ fn actionCommands(action: Action.Key) []const Command {
+@@ -740,6 +740,7 @@ fn actionCommands(action: Action.Key) []const Command {
          .esc,
          .cursor_key,
          .new_window_with_command,

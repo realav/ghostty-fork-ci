@@ -1,4 +1,4 @@
-From 235596490c97fe0ca9258bf3b4852b53887cf728 Mon Sep 17 00:00:00 2001
+From 1a2797a3b74e2c684d902f932e1699efc5f2aadb Mon Sep 17 00:00:00 2001
 From: Aman <3285444+realav@users.noreply.github.com>
 Date: Mon, 10 Aug 2026 14:01:39 +0530
 Subject: [PATCH 1/3] feat: add new_window_with_command keybind action
@@ -32,17 +32,17 @@ keep rebases against upstream main quiet.
  macos/Sources/Ghostty/Ghostty.App.swift    | 36 ++++++++++++++++++++--
  src/App.zig                                | 19 ++++++++++++
  src/Surface.zig                            |  5 +++
- src/apprt/action.zig                       | 29 +++++++++++++++++
+ src/apprt/action.zig                       | 28 +++++++++++++++++
  src/apprt/gtk/class/application.zig        | 20 ++++++++++++
  src/input/Binding.zig                      | 13 ++++++++
  src/input/command.zig                      |  1 +
- 9 files changed, 140 insertions(+), 3 deletions(-)
+ 9 files changed, 139 insertions(+), 3 deletions(-)
 
 diff --git a/include/ghostty.h b/include/ghostty.h
-index 674d6d089..d2a8d6793 100644
+index 439195c75..e4b4b9cec 100644
 --- a/include/ghostty.h
 +++ b/include/ghostty.h
-@@ -900,6 +900,12 @@ typedef struct {
+@@ -908,6 +908,12 @@ typedef struct {
    uintptr_t len;
  } ghostty_action_open_url_s;
  
@@ -55,18 +55,18 @@ index 674d6d089..d2a8d6793 100644
  // apprt.action.CloseTabMode
  typedef enum {
    GHOSTTY_ACTION_CLOSE_TAB_MODE_THIS,
-@@ -1032,6 +1038,7 @@ typedef enum {
-   GHOSTTY_ACTION_COPY_TITLE_TO_CLIPBOARD,
+@@ -1041,6 +1047,7 @@ typedef enum {
    GHOSTTY_ACTION_MOVE_TAB_TO_NEW_WINDOW,
    GHOSTTY_ACTION_RESIZE_WINDOW,
+   GHOSTTY_ACTION_SET_WINDOW_THEME,
 +  GHOSTTY_ACTION_NEW_WINDOW_WITH_COMMAND,
  } ghostty_action_tag_e;
  
  typedef union {
-@@ -1076,6 +1083,7 @@ typedef union {
-   ghostty_action_search_selected_s search_selected;
+@@ -1086,6 +1093,7 @@ typedef union {
    ghostty_action_readonly_e readonly;
    ghostty_action_open_config_e open_config;
+   ghostty_action_window_theme_e set_window_theme;
 +  ghostty_action_new_window_command_s new_window_with_command;
  } ghostty_action_u;
  
@@ -95,7 +95,7 @@ index b13e64753..a1e340f6b 100644
          enum State {
              case remove
 diff --git a/macos/Sources/Ghostty/Ghostty.App.swift b/macos/Sources/Ghostty/Ghostty.App.swift
-index 9f0aaa315..237063d6a 100644
+index 0cf2c1f35..01e16d63d 100644
 --- a/macos/Sources/Ghostty/Ghostty.App.swift
 +++ b/macos/Sources/Ghostty/Ghostty.App.swift
 @@ -588,6 +588,15 @@ extension Ghostty {
@@ -114,7 +114,7 @@ index 9f0aaa315..237063d6a 100644
              case GHOSTTY_ACTION_NEW_TAB:
                  newTab(app, target: target)
  
-@@ -918,23 +927,44 @@ extension Ghostty {
+@@ -921,23 +930,44 @@ extension Ghostty {
              return true
          }
  
@@ -163,10 +163,10 @@ index 9f0aaa315..237063d6a 100644
                  )
  
 diff --git a/src/App.zig b/src/App.zig
-index 07a679ea6..b549e5541 100644
+index 9a98c6248..9f51c6573 100644
 --- a/src/App.zig
 +++ b/src/App.zig
-@@ -323,6 +323,17 @@ pub fn newWindow(self: *App, rt_app: *apprt.App, msg: Message.NewWindow) !void {
+@@ -324,6 +324,17 @@ pub fn newWindow(self: *App, rt_app: *apprt.App, msg: Message.NewWindow) !void {
          break :target .app;
      };
  
@@ -184,7 +184,7 @@ index 07a679ea6..b549e5541 100644
      _ = try rt_app.performAction(
          target,
          .new_window,
-@@ -451,6 +462,10 @@ pub fn performAction(
+@@ -452,6 +463,10 @@ pub fn performAction(
          .ignore => {},
          .quit => _ = try rt_app.performAction(.app, .quit, {}),
          .new_window => _ = try self.newWindow(rt_app, .{ .parent = null }),
@@ -195,9 +195,9 @@ index 07a679ea6..b549e5541 100644
          .open_config => |v| _ = try rt_app.performAction(
              .app,
              .open_config,
-@@ -573,6 +588,10 @@ pub const Message = union(enum) {
-     const NewWindow = struct {
-         /// The parent surface
+@@ -581,6 +596,10 @@ pub const Message = union(enum) {
+         /// message in the mailbox can outlive its surface, and the
+         /// surface's address can be reused by a new one.
          parent: ?*Surface = null,
 +
 +        /// If set, the new window's first surface runs this command instead
@@ -207,10 +207,10 @@ index 07a679ea6..b549e5541 100644
  
      pub const OpenConfig = enum {
 diff --git a/src/Surface.zig b/src/Surface.zig
-index 7f7b1df88..97c8f7b9b 100644
+index eaa9cc3a9..2fa90556d 100644
 --- a/src/Surface.zig
 +++ b/src/Surface.zig
-@@ -4949,6 +4949,11 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool
+@@ -4952,6 +4952,11 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool
                  .{ .parent = self },
              ),
  
@@ -223,31 +223,30 @@ index 7f7b1df88..97c8f7b9b 100644
              // If we are triggering on a surface then we perform the
              // action with the surface target.
 diff --git a/src/apprt/action.zig b/src/apprt/action.zig
-index 708898e76..9773c0cfc 100644
+index 0cacc0492..740326e60 100644
 --- a/src/apprt/action.zig
 +++ b/src/apprt/action.zig
-@@ -364,6 +364,12 @@ pub const Action = union(Key) {
-     /// split or the window is fullscreen.
-     resize_window: ResizeWindow,
+@@ -366,6 +366,11 @@ pub const Action = union(Key) {
  
+     /// Set the application window theme for this session.
+     set_window_theme: WindowTheme,
 +    /// Open a new window whose first surface runs a specific command,
 +    /// overriding the `command` configuration for that window only. The
 +    /// target determines whether properties such as the working directory
 +    /// should be inherited.
 +    new_window_with_command: NewWindowCommand,
-+
+ 
      /// Sync with: ghostty_action_tag_e
      pub const Key = enum(c_int) {
-         quit,
-@@ -436,6 +442,7 @@ pub const Action = union(Key) {
-         copy_title_to_clipboard,
+@@ -440,6 +445,7 @@ pub const Action = union(Key) {
          move_tab_to_new_window,
          resize_window,
+         set_window_theme,
 +        new_window_with_command,
  
          test "ghostty.h Action.Key" {
              try lib.checkGhosttyHEnum(Key, "GHOSTTY_ACTION_");
-@@ -994,6 +1001,28 @@ pub const OpenUrl = struct {
+@@ -1009,6 +1015,28 @@ pub const OpenUrl = struct {
      }
  };
  
@@ -277,10 +276,10 @@ index 708898e76..9773c0cfc 100644
  pub const CloseTabMode = enum(c_int) {
      /// Close the current tab.
 diff --git a/src/apprt/gtk/class/application.zig b/src/apprt/gtk/class/application.zig
-index a9809259e..8988d29b7 100644
+index dfc349b3e..aa8f36e0d 100644
 --- a/src/apprt/gtk/class/application.zig
 +++ b/src/apprt/gtk/class/application.zig
-@@ -746,6 +746,26 @@ pub const Application = extern struct {
+@@ -749,6 +749,26 @@ pub const Application = extern struct {
                  .none,
              ),
  
@@ -308,7 +307,7 @@ index a9809259e..8988d29b7 100644
  
              .open_url => Action.openUrl(self, value),
 diff --git a/src/input/Binding.zig b/src/input/Binding.zig
-index 7db3cf647..064315fe4 100644
+index 264b56b29..e6e53d857 100644
 --- a/src/input/Binding.zig
 +++ b/src/input/Binding.zig
 @@ -556,6 +556,18 @@ pub const Action = union(enum) {
@@ -330,7 +329,7 @@ index 7db3cf647..064315fe4 100644
      /// Open a new tab.
      new_tab,
  
-@@ -1373,6 +1385,7 @@ pub const Action = union(enum) {
+@@ -1396,6 +1408,7 @@ pub const Action = union(enum) {
  
              // These are app but can be special-cased in a surface context.
              .new_window,
@@ -339,10 +338,10 @@ index 7db3cf647..064315fe4 100644
              .redo,
              => .app,
 diff --git a/src/input/command.zig b/src/input/command.zig
-index c7aadb616..40b6b1fb7 100644
+index 4ed9b9341..b871f5906 100644
 --- a/src/input/command.zig
 +++ b/src/input/command.zig
-@@ -716,6 +716,7 @@ fn actionCommands(action: Action.Key) []const Command {
+@@ -739,6 +739,7 @@ fn actionCommands(action: Action.Key) []const Command {
          .csi,
          .esc,
          .cursor_key,
