@@ -1,4 +1,4 @@
-From c8187b0f4e800302aa048300d99655b1b0c0989c Mon Sep 17 00:00:00 2001
+From 9a2a6de63816c12822b003ddc5ee0d2010402f1b Mon Sep 17 00:00:00 2001
 From: Aman <3285444+realav@users.noreply.github.com>
 Date: Mon, 10 Aug 2026 14:01:39 +0530
 Subject: [PATCH 3/3] feat: smooth (sub-cell) trackpad scrolling
@@ -31,7 +31,7 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
  5 files changed, 53 insertions(+), 7 deletions(-)
 
 diff --git a/src/Surface.zig b/src/Surface.zig
-index 18ee535db..0c7b5b69b 100644
+index 35f2cb276..bd9aa7e23 100644
 --- a/src/Surface.zig
 +++ b/src/Surface.zig
 @@ -251,6 +251,18 @@ const Mouse = struct {
@@ -53,7 +53,7 @@ index 18ee535db..0c7b5b69b 100644
      /// True if the mouse is hidden
      hidden: bool = false,
  
-@@ -3644,13 +3656,12 @@ pub fn scrollCallback(
+@@ -3653,13 +3665,12 @@ pub fn scrollCallback(
              break :y .{};
          }
  
@@ -70,7 +70,7 @@ index 18ee535db..0c7b5b69b 100644
          assert(@abs(delta) >= 1);
  
          break :y .{ .delta = delta };
-@@ -3670,10 +3681,10 @@ pub fn scrollCallback(
+@@ -3679,10 +3690,10 @@ pub fn scrollCallback(
              break :x .{};
          }
  
@@ -83,8 +83,8 @@ index 18ee535db..0c7b5b69b 100644
          assert(@abs(delta) >= 1);
          break :x .{ .delta = delta };
      };
-@@ -3691,6 +3702,26 @@ pub fn scrollCallback(
-             try self.setSelection(null);
+@@ -3700,6 +3711,26 @@ pub fn scrollCallback(
+             try self.clearSelection();
          }
  
 +        // Recompute the sub-cell offset the renderer should apply. We're
@@ -166,10 +166,10 @@ index 4c15a0959..43cb26a3c 100644
  
  /// The target to load shaders for.
 diff --git a/src/terminal/PageList.zig b/src/terminal/PageList.zig
-index 122a3e6dc..bf1b3afa8 100644
+index 6b8f8cadb..a11024fba 100644
 --- a/src/terminal/PageList.zig
 +++ b/src/terminal/PageList.zig
-@@ -6567,7 +6567,7 @@ pub fn nodeIsValid(
+@@ -6589,7 +6589,7 @@ pub fn nodeIsValid(
  
  /// Returns the viewport for the given pin, preferring to pin to
  /// "active" if the pin is within the active area.

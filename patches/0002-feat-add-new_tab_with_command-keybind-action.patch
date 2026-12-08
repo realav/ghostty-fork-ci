@@ -1,4 +1,4 @@
-From e0cec22c3612d674532bf61a3690811f44a6d772 Mon Sep 17 00:00:00 2001
+From fb631b1f175fa4490fb58d304a83797e4523efac Mon Sep 17 00:00:00 2001
 From: Aman <3285444+realav@users.noreply.github.com>
 Date: Mon, 10 Aug 2026 14:01:39 +0530
 Subject: [PATCH 2/3] feat: add new_tab_with_command keybind action
@@ -158,10 +158,10 @@ index 01e16d63d..dcf12f980 100644
                  )
  
 diff --git a/src/Surface.zig b/src/Surface.zig
-index 2fa90556d..18ee535db 100644
+index 5eb1deda8..35f2cb276 100644
 --- a/src/Surface.zig
 +++ b/src/Surface.zig
-@@ -5461,6 +5461,12 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool
+@@ -5469,6 +5469,12 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool
              {},
          ),
  
@@ -227,10 +227,10 @@ index 740326e60..24c444d10 100644
              .command = self.command.ptr,
              .len = self.command.len,
 diff --git a/src/apprt/gtk/class/application.zig b/src/apprt/gtk/class/application.zig
-index aa8f36e0d..23ccdb6aa 100644
+index 3edb5ff2b..343315794 100644
 --- a/src/apprt/gtk/class/application.zig
 +++ b/src/apprt/gtk/class/application.zig
-@@ -740,6 +740,17 @@ pub const Application = extern struct {
+@@ -747,6 +747,17 @@ pub const Application = extern struct {
  
              .new_tab => return Action.newTab(target, .none),
  
